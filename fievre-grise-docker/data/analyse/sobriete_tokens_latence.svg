@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="400" viewBox="0 0 860 400">
+<rect width="100%" height="100%" fill="#0f1524" rx="10"/>
+<text x="74" y="28" fill="#f1f5f9" font-family="Segoe UI, Arial" font-size="17" font-weight="bold">Bilan de sobriété — Tokens moyens consommés par configuration (E5)</text>
+<text x="74" y="47" fill="#94a3b8" font-family="Segoe UI, Arial" font-size="12">Comparaison Baseline (0 tok) vs Multi-modèles hybride vs Tout-grand-modèle</text>
+<line x1="74" y1="318.0" x2="830" y2="318.0" stroke="#23304a" stroke-width="1"/>
+<text x="66" y="322.0" text-anchor="end" fill="#94a3b8" font-family="Segoe UI, Arial" font-size="11">0</text>
+<line x1="74" y1="254.0" x2="830" y2="254.0" stroke="#23304a" stroke-width="1"/>
+<text x="66" y="258.0" text-anchor="end" fill="#94a3b8" font-family="Segoe UI, Arial" font-size="11">6477</text>
+<line x1="74" y1="190.0" x2="830" y2="190.0" stroke="#23304a" stroke-width="1"/>
+<text x="66" y="194.0" text-anchor="end" fill="#94a3b8" font-family="Segoe UI, Arial" font-size="11">12954</text>
+<line x1="74" y1="126.0" x2="830" y2="126.0" stroke="#23304a" stroke-width="1"/>
+<text x="66" y="130.0" text-anchor="end" fill="#94a3b8" font-family="Segoe UI, Arial" font-size="11">19431</text>
+<line x1="74" y1="62.0" x2="830" y2="62.0" stroke="#23304a" stroke-width="1"/>
+<text x="66" y="66.0" text-anchor="end" fill="#94a3b8" font-family="Segoe UI, Arial" font-size="11">25908</text>
+<line x1="74" y1="62" x2="74" y2="318" stroke="#475569" stroke-width="1.5"/>
+<line x1="74" y1="318" x2="830" y2="318" stroke="#475569" stroke-width="1.5"/>
+<text x="18" y="190.0" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Arial" font-size="12" transform="rotate(-90 18 190.0)">Tokens moyens / run</text>
+<rect x="103.0" y="318.0" width="68.0" height="1.0" fill="#e5484d" rx="4"/>
+<text x="137.0" y="312.0" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial" font-size="11" font-weight="bold">0</text>
+<text x="137.0" y="336" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Arial" font-size="11">all_reasoning</text>
+<rect x="229.0" y="318.0" width="68.0" height="1.0" fill="#3f73d9" rx="4"/>
+<text x="263.0" y="312.0" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial" font-size="11" font-weight="bold">0</text>
+<text x="263.0" y="336" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Arial" font-size="11">baseline</text>
+<rect x="355.0" y="318.0" width="68.0" height="1.0" fill="#46c28a" rx="4"/>
+<text x="389.0" y="312.0" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial" font-size="11" font-weight="bold">0</text>
+<text x="389.0" y="336" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Arial" font-size="11">baseline_aid</text>
+<rect x="481.0" y="218.8" width="68.0" height="99.2" fill="#e8933a" rx="4"/>
+<text x="515.0" y="212.8" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial" font-size="11" font-weight="bold">10036</text>
+<text x="515.0" y="336" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Arial" font-size="11">llm_async</text>
+<rect x="607.0" y="292.0" width="68.0" height="26.0" fill="#b57bff" rx="4"/>
+<text x="641.0" y="286.0" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial" font-size="11" font-weight="bold">2629</text>
+<text x="641.0" y="336" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Arial" font-size="11">llm_async_aid</text>
+<rect x="733.0" y="101.1" width="68.0" height="216.9" fill="#4dc9f6" rx="4"/>
+<text x="767.0" y="95.1" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial" font-size="11" font-weight="bold">21956</text>
+<text x="767.0" y="336" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Arial" font-size="11">llm_sync</text>
+</svg>

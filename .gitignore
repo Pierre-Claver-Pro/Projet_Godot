@@ -1,0 +1,26 @@
+# Secrets et configuration locale (ne JAMAIS commiter ni archiver)
+.env
+**/.env
+*.key
+*.pem
+
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Godot cache local
+**/.godot/
+
+# Fichiers temporaires SQLite et mémoire dynamique
+*.db-wal
+*.db-shm
+*.db-journal
+fievre-grise-docker/data/rag_memory.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,12 @@
+FIEVRE GRISE - projet complet (main.gd, world3d.gd et moteur/engine.py deja en place)
+
+1) Dezippe dans un NOUVEAU dossier.
+2) Terminal :  cd moteur
+               pip install -r requirements.txt
+               python -m uvicorn engine:app --port 8000
+   Attends "modele pret : ..." puis laisse la fenetre ouverte.
+3) Godot > Importer > project.godot > F5. Le jeu demarre directement en mode live.
+
+Controles : clic gauche = choisir un habitant, clic droit + glisser = tourner,
+molette = zoom, clic milieu ou ZQSD = deplacer.
+Boutons du bas : Pause, Vitesse, Suivre, Relancer.

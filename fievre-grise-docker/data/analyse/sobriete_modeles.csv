@@ -1,0 +1,4 @@
+brain,provider,model,calls,prompt_tokens,completion_tokens,total_tokens,avg_tokens_per_call,avg_latency_sec,avg_sim_lag_sec
+gemini,gemini,gemini-flash-lite-latest,133,94607,13703,108310,814.4,1.52,1.44
+groq,gemini,gemma-4-26b-a4b-it,12,8244,1296,9540,795.0,6.59,1.08
+gemini,gemini,gemini-3.1-flash-lite,1,612,106,718,718.0,21.31,21.0

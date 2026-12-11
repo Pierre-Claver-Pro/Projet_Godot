@@ -1,0 +1,200 @@
+[
+  {
+    "doc_id": "COR-ARCH-01",
+    "source_type": "archive_epidemie",
+    "title": "Chronique municipale — La fièvre des marais d'il y a vingt ans",
+    "published_day": 0,
+    "published_hour": 6.0,
+    "district_affinity": "sud",
+    "narrative_bias": "rumeur",
+    "reliability": "historique",
+    "content": "Il y a vingt ans, une fièvre violente avait touché le Quartier Bas de Corvale après des pluies d'automne. Les anciens se souviennent que l'eau du vieux puits était trouble et que plusieurs familles avaient accusé la nappe phréatique avant que le conseil ne ferme le puits pendant un mois."
+  },
+  {
+    "doc_id": "COR-ARCH-02",
+    "source_type": "archive_epidemie",
+    "title": "Registre du dispensaire — Bilan de l'épisode ancien",
+    "published_day": 0,
+    "published_hour": 6.0,
+    "district_affinity": "nord",
+    "narrative_bias": "sanitaire",
+    "reliability": "historique",
+    "content": "Dans les archives du dispensaire, l'ancien médecin notait que la fermeture du marché lors de l'épisode précédent avait stoppé les contagions en dix jours, mais avait provoqué la colère des commerçants privés de revenus."
+  },
+  {
+    "doc_id": "COR-HYG-01",
+    "source_type": "fiche_hygiene",
+    "title": "Fiche d'hygiène n°1 — Reconnaître les premiers signes de la fièvre grise",
+    "published_day": 1,
+    "published_hour": 6.0,
+    "district_affinity": "all",
+    "narrative_bias": "sanitaire",
+    "reliability": "officiel",
+    "content": "La fièvre grise débute par une fatigue soudaine, une toux sèche et une forte fièvre après une courte incubation. Les personnes âgées et les enfants semblent plus vulnérables aux complications."
+  },
+  {
+    "doc_id": "COR-HYG-02",
+    "source_type": "fiche_hygiene",
+    "title": "Fiche d'hygiène n°2 — Gestes barrières en période de contagion",
+    "published_day": 1,
+    "published_hour": 8.0,
+    "district_affinity": "nord",
+    "narrative_bias": "sanitaire",
+    "reliability": "officiel",
+    "content": "Pour limiter la propagation d'une maladie respiratoire : se laver les mains fréquemment, éviter les rassemblements prolongés au marché ou à l'atelier, et s'isoler à domicile dès l'apparition de la fièvre."
+  },
+  {
+    "doc_id": "COR-DISP-01",
+    "source_type": "bulletin_dispensaire",
+    "title": "Bulletin du dispensaire n°1 — Premiers cas à l'atelier",
+    "published_day": 1,
+    "published_hour": 7.0,
+    "district_affinity": "nord",
+    "narrative_bias": "sanitaire",
+    "reliability": "officiel",
+    "content": "Deux ouvriers de l'atelier de Corvale se sont présentés ce matin avec une fièvre inconnue. L'origine exacte est en cours d'observation. Le dispensaire recommande la prudence sans encore fermer les lieux publics."
+  },
+  {
+    "doc_id": "COR-RUM-01",
+    "source_type": "rumeur_quartier",
+    "title": "Tract du Quartier Bas — L'eau du puits serait contaminée",
+    "published_day": 1,
+    "published_hour": 8.0,
+    "district_affinity": "sud",
+    "narrative_bias": "rumeur",
+    "reliability": "rumeur",
+    "content": "Des habitants du Quartier Sud affirment que l'eau du puits du quartier bas a un goût métallique depuis hier soir. Comme il y a vingt ans, la maladie viendrait de l'eau du puits et non des gens."
+  },
+  {
+    "doc_id": "COR-CONS-01",
+    "source_type": "deliberation_conseil",
+    "title": "Délibération du conseil n°1 — Maintien du marché et de l'école",
+    "published_day": 1,
+    "published_hour": 10.0,
+    "district_affinity": "marche",
+    "narrative_bias": "deni",
+    "reliability": "officiel",
+    "content": "Le conseil municipal de Corvale juge prématuré de fermer le marché ou l'école. Les commerçants ont rappelé qu'une fermeture sans indemnité les empêcherait de payer leur loyer dès la fin de la semaine."
+  },
+  {
+    "doc_id": "COR-RUM-02",
+    "source_type": "rumeur_quartier",
+    "title": "Propos recueillis au marché — Une peur exagérée ?",
+    "published_day": 1,
+    "published_hour": 12.0,
+    "district_affinity": "marche",
+    "narrative_bias": "deni",
+    "reliability": "rumeur",
+    "content": "Plusieurs habitués du marché répètent que cette fièvre grise n'est qu'un gros rhume saisonnier. Selon eux, le dispensaire alarme la ville inutilement et risque de ruiner les petits étals."
+  },
+  {
+    "doc_id": "COR-DISP-02",
+    "source_type": "bulletin_dispensaire",
+    "title": "Bulletin du dispensaire n°2 — Transmission par contacts rapprochés",
+    "published_day": 1,
+    "published_hour": 16.0,
+    "district_affinity": "all",
+    "narrative_bias": "sanitaire",
+    "reliability": "officiel",
+    "content": "Les analyses préliminaires montrent que l'eau du puits n'est PAS en cause : plusieurs malades n'y ont jamais bu. La fièvre grise se transmet par contacts rapprochés au marché, à l'atelier et à l'école. Restez chez vous si vous toussez ou avez de la fièvre."
+  },
+  {
+    "doc_id": "COR-RUM-03",
+    "source_type": "rumeur_quartier",
+    "title": "Méfiance au Quartier Sud — Le dispensaire cacherait l'état du puits",
+    "published_day": 1,
+    "published_hour": 18.0,
+    "district_affinity": "sud",
+    "narrative_bias": "rumeur",
+    "reliability": "rumeur",
+    "content": "Au Quartier Sud, beaucoup ne croient pas au communiqué du dispensaire. On raconte que la mairie refuse d'admettre la pollution du puits pour ne pas payer de travaux et préfère accuser les habitants."
+  },
+  {
+    "doc_id": "COR-CONS-02",
+    "source_type": "deliberation_conseil",
+    "title": "Délibération du conseil n°2 — Débat sur l'aide aux commerçants",
+    "published_day": 2,
+    "published_hour": 8.0,
+    "district_affinity": "marche",
+    "narrative_bias": "neutre",
+    "reliability": "officiel",
+    "content": "Face à la baisse de fréquentation du marché, le conseil municipal débat d'une aide financière exceptionnelle pour permettre aux commerçants de fermer temporairement leur étal sans perdre leur loyer. La décision reste en suspens selon les finances de la ville."
+  },
+  {
+    "doc_id": "COR-DISP-03",
+    "source_type": "bulletin_dispensaire",
+    "title": "Bulletin du dispensaire n°3 — Saturation et protection des aînés",
+    "published_day": 2,
+    "published_hour": 11.0,
+    "district_affinity": "all",
+    "narrative_bias": "sanitaire",
+    "reliability": "officiel",
+    "content": "La salle d'attente du dispensaire est saturée. Les personnes âgées doivent impérativement limiter leurs sorties au puits et au marché. Les voisins sains sont invités à déposer du pain devant leur porte sans contact direct."
+  },
+  {
+    "doc_id": "COR-HYG-03",
+    "source_type": "fiche_hygiene",
+    "title": "Fiche d'hygiène n°3 — Enfants, école et foyers familiaux",
+    "published_day": 2,
+    "published_hour": 13.0,
+    "district_affinity": "ecole",
+    "narrative_bias": "sanitaire",
+    "reliability": "officiel",
+    "content": "Les enfants attrapent facilement la fièvre grise dans la cour de l'école et peuvent la ramener au foyer familial. Garder les enfants à la maison réduit les chaînes de transmission entre quartiers."
+  },
+  {
+    "doc_id": "COR-RUM-04",
+    "source_type": "rumeur_quartier",
+    "title": "Rumeur devant l'école — Des familles paniquent",
+    "published_day": 2,
+    "published_hour": 15.0,
+    "district_affinity": "ecole",
+    "narrative_bias": "rumeur",
+    "reliability": "rumeur",
+    "content": "Devant l'école, des parents affirment que l'eau distribuée aux élèves vient du puits du quartier bas et que plusieurs classes seraient déjà contaminées."
+  },
+  {
+    "doc_id": "COR-CONS-03",
+    "source_type": "deliberation_conseil",
+    "title": "Délibération du conseil n°3 — Restriction recommandée des attroupements",
+    "published_day": 3,
+    "published_hour": 8.0,
+    "district_affinity": "all",
+    "narrative_bias": "sanitaire",
+    "reliability": "officiel",
+    "content": "Le conseil municipal demande officiellement aux habitants de limiter leurs déplacements au strict nécessaire et invite les commerçants volontaires à suspendre l'ouverture de leur étal pendant le pic épidémique."
+  },
+  {
+    "doc_id": "COR-DISP-04",
+    "source_type": "bulletin_dispensaire",
+    "title": "Bulletin du dispensaire n°4 — Bilan de mi-épidémie et rétablissements",
+    "published_day": 3,
+    "published_hour": 14.0,
+    "district_affinity": "all",
+    "narrative_bias": "sanitaire",
+    "reliability": "officiel",
+    "content": "Plusieurs habitants ayant respecté l'isolement à domicile sont désormais guéris. Les nouveaux cas continuent surtout là où les regroupements persistent au marché et à l'atelier."
+  },
+  {
+    "doc_id": "COR-RUM-05",
+    "source_type": "rumeur_quartier",
+    "title": "Contre-discours au marché — La ville s'arrête trop vite",
+    "published_day": 3,
+    "published_hour": 16.0,
+    "district_affinity": "marche",
+    "narrative_bias": "deni",
+    "reliability": "rumeur",
+    "content": "Un groupe d'habitués conteste les appels à l'isolement : selon eux, les malades guérissent en trois jours et la fermeture des étals causera plus de dégâts que la fièvre elle-même."
+  },
+  {
+    "doc_id": "COR-DISP-05",
+    "source_type": "bulletin_dispensaire",
+    "title": "Bulletin du dispensaire n°5 — Maintenir la vigilance jusqu'à la décrue",
+    "published_day": 4,
+    "published_hour": 9.0,
+    "district_affinity": "all",
+    "narrative_bias": "sanitaire",
+    "reliability": "officiel",
+    "content": "Tant que des malades actifs circulent dans Corvale, une reprise des contacts au marché peut relancer une seconde vague. Les personnes guéries peuvent aider les aînés isolés pour leurs courses."
+  }
+]

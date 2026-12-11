@@ -1,0 +1,7 @@
+config,n_runs,peak_infected_mean,peak_infected_std,final_dead_mean,final_dead_std,confinement_pct_mean,confinement_pct_std,merchant_open_pct_mean,merchant_open_pct_std,narrative_consensus_pct,nord_sanitaire_pct,sud_sanitaire_pct,tokens_mean,tokens_std,avg_sim_lag_sec,avg_llm_latency_sec
+all_reasoning,1,2.0,0.0,0.0,0.0,23.7,0.0,100.0,0.0,66.4,28.6,0.0,0.0,0.0,0.0,0.0
+baseline,5,2.0,0.0,0.0,0.0,45.54,2.393,66.82,25.324,58.06,76.6,2.86,0.0,0.0,0.0,0.0
+baseline_aid,5,2.0,0.0,0.0,0.0,23.84,23.875,39.6,43.849,32.88,35.16,0.32,0.0,0.0,0.0,0.0
+llm_async,10,2.0,0.0,0.1,0.316,27.79,7.871,96.55,10.91,59.79,29.54,0.0,10035.5,21065.31,1.56,3.428
+llm_async_aid,1,2.0,0.0,0.0,0.0,27.2,0.0,100.0,0.0,60.7,28.6,0.0,2629.0,0.0,6.6,0.96
+llm_sync,1,2.0,0.0,0.0,0.0,27.9,0.0,100.0,0.0,64.3,28.6,0.0,21956.0,0.0,0.0,4.26

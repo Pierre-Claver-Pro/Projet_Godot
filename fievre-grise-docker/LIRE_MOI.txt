@@ -1,0 +1,46 @@
+FIEVRE GRISE - moteur dans Docker (Ollama + moteur Python)
+
+Godot reste sur ta machine (il a besoin de l'ecran) : seul le moteur et les IA sont dans Docker.
+
+PREREQUIS : Docker Desktop (ou Docker + Compose v2) installe et demarre.
+
+LANCER (dans ce dossier) :
+    docker compose up --build
+
+  La 1re fois : telechargement du modele (environ 2 Go) puis construction du moteur.
+  Quand tu vois  "modele pret : ..."  c'est bon, laisse la fenetre ouverte.
+
+ENSUITE : ouvre le jeu dans Godot (F5). Il se connecte tout seul a ws://127.0.0.1:8000/ws.
+  Le dossier "moteur" du projet Godot n'est plus utile : le moteur tourne dans Docker.
+
+ARRETER :       Ctrl+C dans la fenetre, puis  docker compose down
+RELANCER :      docker compose up        (les modeles sont conserves)
+REGLAGES :      ouvre le fichier .env (nombre d'habitants, modeles...), puis relance.
+CARTE NVIDIA :  docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+VOIR LES LOGS : docker compose logs -f engine
+
+
+==========================================================================
+SANS DOCKER (si Docker ne s'installe pas : pas de droits administrateur)
+==========================================================================
+Double-clique sur  lancer_sans_docker.bat
+Il lit les memes reglages (.env), installe ce qui manque cote Python, demarre Ollama,
+telecharge le modele, puis lance le moteur. Il faut seulement :
+  - Python 3.12 installe "pour moi seulement" (Microsoft Store ou python.org)
+  - Ollama (OllamaSetup.exe sur ollama.com/download : s'installe sans droits admin)
+Ensuite lance le jeu dans Godot (F5), exactement comme avec Docker.
+
+
+==========================================================================
+VERSION TEMPS REEL (ce qui a change)
+==========================================================================
+- Plus de tours : le monde avance toutes les secondes. Les IA reflechissent en
+  arriere-plan et donnent un PROGRAMME (ex : marche > puits > maison).
+- Entre deux reflexions, les habitants se promenent, entrent dans les batiments
+  (le toit s'efface quand quelqu'un est dedans) et bavardent entre eux sans IA.
+- Cycle jour/nuit : une journee = 3 minutes (DAY_SEC). La nuit, tout le monde rentre.
+- "…" au-dessus d'un habitant = son IA est en train de reflechir.
+- Courbe pointillee rouge = SIR de reference (meme maladie, personne ne change
+  de comportement), a comparer a la vraie courbe.
+- Boutons "Injecter rumeur" et "Message officiel" = leviers d'experimentation.
+- Reglages dans .env (CONTAGION, DAY_SEC, THINK_EVERY_SEC...). THINK_EVERY n'est plus utilise.
