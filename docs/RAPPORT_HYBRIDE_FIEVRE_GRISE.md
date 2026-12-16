@@ -1,17 +1,24 @@
-# Rapport Hybride — Fièvre Grise (Village de Corvale)
+# Rapport Technique — Fièvre Grise (Village de Corvale)
 
 > **Projet 5A IABD — Mondes Vivants**  
+> **Auteurs** : KOFFI Pierre-Claver Olivier & MADZAMFOUNA Destiné  
 > *Simulation multi-agents hybride (LLM + règles), événementielle (Kafka), observable en 3D (Godot) et reproductible (SQLite + Rejeu).*
+>
+> **Documents associés :**
+> - Schéma d'architecture détaillé : [`ARCHITECTURE.md`](ARCHITECTURE.md)
+> - Contrat d'événements Kafka (6 topics, enveloppe v1.1, DLQ) : [`CONTRAT_EVENEMENTS.md`](CONTRAT_EVENEMENTS.md)
+> - Protocole WebSocket Godot : [`../fievre-grise-godot-3d/PROTOCOL.md`](../fievre-grise-godot-3d/PROTOCOL.md)
+> - Corpus fictif daté (18 documents) : [`../fievre-grise-docker/data/corpus_corvale.json`](../fievre-grise-docker/data/corpus_corvale.json)
 
 ---
 
 ## 1. Problématique & conception du monde fictif (Corvale)
 
-Le projet modélise la propagation d'une épidémie respiratoire inconnue (**la fièvre grise**) et de ses **récits concurrents** dans le village fictif de **Corvale** (16 habitants : 12 adultes pilotés par LLM et 4 enfants pilotés par règles, répartis en 12 foyers individuels + 2 logements au dispensaire).
+Le projet modélise la propagation d'une épidémie respiratoire inconnue (**la fièvre grise**) et de ses **récits concurrents** dans le village fictif de **Corvale** (16 habitants par défaut : 12 adultes pilotés par LLM configurables via `N_AGENTS` et 4 enfants pilotés par règles, répartis en 12 foyers individuels + 2 logements au dispensaire).
 
 ### Géographie sociale & asymétrie de confiance
 - **Quartier Nord (6 maisons individuelles + Dispensaire)** : proximité du dispensaire, confiance initiale élevée envers les soignantes (`75 %`), exposition accrue aux bulletins officiels et fiches d'hygiène.
-- **Quartier Sud / Quartier Bas (6 maisons individuelles, proche du vieux puits)** : méfiance initiale envers les autorités (`30 %`), mémoire locale d'une ancienne épidémie (« la fièvre des marais » d'il y a 20 ans), terreau fertile pour la rumeur accusant l'eau du puits.
+- **Quartier Sud / Quartier Bas (6 maisons individuelles, proche du vieux puits)** : méfiance initiale envers les autorités (`30 %`), mémoire locale d'une ancienne épidémie (*« la fièvre des marais »* d'il y a 20 ans), terreau fertile pour la rumeur accusant l'eau du puits.
 - **Lieux publics structurants** : Marché (7 étals dont 2 tenus par les commerçants avec panneau en direct `OUVERT` / `FERMÉ` et suivi de trésorerie en jours), École, Atelier (lieu d'apparition des 2 patients zéro ouvriers), Puits et Dispensaire.
 
 ### Logique métier & dilemmes observables (D1–D3)
@@ -21,10 +28,21 @@ Le projet modélise la propagation d'une épidémie respiratoire inconnue (**la 
 
 ---
 
-## 2. Architecture technique & justification des choix (F3, F4, C3–C6)
+## 2. Architecture technique (F3, F4, C3–C6)
 
-### Framework interne explicable
-Aucune boîte noire (ni LangChain ni framework opaque) : le moteur (`engine.py`, `rag_memory.py`, `event_schema.py`, `history_store.py`, `kafka_to_sqlite.py`) est écrit en Python asynchrone (`FastAPI` + `httpx` + `aiokafka` + `sqlite3`), 100 % inspectable et reproductible sur un PC standard (16 Go RAM, 0 GPU requis).
+```mermaid
+flowchart LR
+    GODOT["Godot 3D<br/>Observateur (WS)"] <-->|"ws://127.0.0.1:8000/ws"| SIM["Moteur Python (RAM)<br/>engine.py · SEIRD + Éco"]
+    SIM <-->|"BM25 + filtre C6 (< 5 ms)"| RAG[("RAG 2 couches<br/>corpus_corvale.json<br/>rag_memory.json")]
+    SIM <-->|"HTTPS JSON"| API["APIs LLM Multi-fournisseurs<br/>Gemini Flash Lite · Groq 20B/120B"]
+    SIM -->|"Validation v1.1<br/>(event_schema.py)"| KAFKA["Apache Kafka (KRaft)<br/>5 topics métier + fievre.dlq"]
+    KAFKA -->|"kafka_to_sqlite.py"| DB[("SQLite<br/>corvale_history.db")]
+    DB -->|"Rejeu 0 LLM (E3)"| SIM
+    KAFKA --> KUI["Kafka UI :8080"]
+    DB -->|"consumer_analyse.py"| REP["CSV + 4 SVG + Rapport"]
+```
+
+*(Diagramme complet des composants et diagramme de séquence Sync/Async disponibles dans [`ARCHITECTURE.md`](ARCHITECTURE.md).)*
 
 ### Séparation des 4 couches de stockage (F3)
 1. **Apache Kafka (KRaft, 6 topics)** : bus événementiel asynchrone (`fievre.epidemiologie`, `fievre.deplacements`, `fievre.dialogues`, `fievre.llm`, `fievre.metriques`, `fievre.dlq`). Clé de partitionnement = `agent_id` (ordre chronologique garanti par habitant).
@@ -33,20 +51,30 @@ Aucune boîte noire (ni LangChain ni framework opaque) : le moteur (`engine.py`,
 4. **JSON + BM25 local (`corpus_corvale.json` + `rag_memory.json`)** : base RAG documentaire et épisodique (`< 5 ms`, 0 appel API, 0 GPU).
 
 ### Contrat d'événements versionné & Dead Letter Queue (F4 & A4)
-- Enveloppe v1.1 (`schema_version = "1.1"`) à **double horodatage** (`sim_time_emitted` et `sim_time_processed`, exigence C3/C6) validée par `event_schema.py` avant toute publication Kafka.
-- Toute violation de schéma (ex. test live `POST /test/dlq` avec transition `S → ZOMBIE`), tout JSON malformé renvoyé par un LLM (`llm_malformed_json`) et toute erreur API (`llm_api_error`) est routé vers **`fievre.dlq`** sans jamais interrompre la simulation (65 événements isolés proprement sur nos campagnes, 0 crash moteur).
-
-### Horloge simulée explicite & Modes Synchrone / Asynchrone (C4 & C5)
-- **Horloge** : `day`, `phase` (`matin`, `après-midi`, `soir`, `nuit`), `clock` (`06:00–24:00`), `tick` synchronisés dans Godot et dans chaque message Kafka.
-- **Mode `async`** : la boucle SEIRD avance pendant les latences réseau réelles des APIs, induisant un décalage mesurable `sim_lag_sec = sim_time_processed - sim_time_emitted` (`1,56 s` à `6,60 s` en moyenne).
-- **Mode `sync` (barrière synchrone C4)** : à chaque pas de décision (et après chaque événement majeur), l'horloge simulée se fige (`partial: true` envoyé à Godot pour garder l'UI fluide) jusqu'à réception des décisions de tous les adultes LLM, qui sont ensuite appliquées simultanément au même instant simulé (`sim_lag_sec = 0,00 s`).
+- Enveloppe v1.1 (`schema_version = "1.1"`) à **double horodatage** (`sim_time_emitted` et `sim_time_processed`, exigence C3/C6) validée par [`event_schema.py`](../fievre-grise-docker/moteur/event_schema.py) avant toute publication Kafka (spécification complète dans [`CONTRAT_EVENEMENTS.md`](CONTRAT_EVENEMENTS.md)).
+- Toute violation de schéma (testable en direct via `POST /test/dlq` avec transition `S -> ZOMBIE`), tout JSON malformé renvoyé par un LLM (`llm_malformed_json`) et toute erreur API (`llm_api_error`) est routé vers **`fievre.dlq`** sans jamais interrompre la simulation (**65 événements isolés proprement** sur nos campagnes, **0 crash moteur**).
 
 ---
 
-## 3. Système RAG à deux couches & audit de récupération (F1, F2, C6)
+## 3. Justification des principaux choix techniques
+
+Chaque décision structurante résulte d'un arbitrage explicite entre plusieurs options, appuyé par nos mesures expérimentales et nos contraintes matérielles (machine standard 16 Go RAM, sans GPU dédié).
+
+| Axe technique | Options envisagées | Décision retenue | Mesures & éléments qui l'appuient |
+|---|---|---|---|
+| **Orchestration des agents** | 1. Frameworks génériques (LangChain, CrewAI, AutoGen)<br/>2. Moteur Python `asyncio` interne (`FastAPI` + `httpx`) | **Moteur interne léger** (`engine.py`), zéro boîte noire | Contrôle total du contrat JSON, de la barrière `sync`, du double horodatage et du routage DLQ ; surcharge boucle SEIRD `< 5 ms/tick` ; 0 dépendance opaque. |
+| **Architecture de stockage (F3)** | 1. Fichiers JSON/CSV plats<br/>2. Tout dans PostgreSQL<br/>3. Séparation en **4 couches** (Kafka + RAM + SQLite + JSON/BM25) | **4 couches spécialisées** (Kafka KRaft bridé 512 Mo + RAM + SQLite + JSON) | État courant `< 1 ms` en RAM ; streaming multi-consommateurs et DLQ natifs via Kafka (**10 274 événements** ingérés sans perte) ; requêtes analytiques SQL F5/F6 et rejeu zlib E3 dans un fichier unique `corvale_history.db` sans consommer la RAM d'un serveur Postgres. |
+| **Moteur RAG (F1/F2/C6)** | 1. Embeddings API + base vectorielle (Chroma/Qdrant)<br/>2. Embeddings locaux Ollama<br/>3. **BM25 local en 2 couches** + filtre temporel strict `C6` | **BM25 local 2 couches** (`corpus_corvale.json` + mémoire épisodique) | Latence `< 5 ms`, **0 GPU**, **0 token d'embedding**, scores BM25 directement auditables (`audit_rag_f2.csv`) et **0 violation temporelle C6** vérifiée sur l'ensemble des campagnes. |
+| **Stratégie LLM & sobriété (E5)** | 1. Tout en local (Ollama sur CPU)<br/>2. Tout-LLM sur un unique grand modèle (`all_reasoning`)<br/>3. **Hybride multi-fournisseurs** (Gemini Flash Lite + Groq 20B/120B) + **enfants à règles** | **Hybride multi-fournisseurs + 25 % d'agents à règles** | Les 4 enfants consomment **0 token** tout en reflétant les décisions parentales ; `gemini-flash-lite-latest` répond en **1,52 s** (4,3× plus vite que `gemma-4-26b-a4b-it` à **6,59 s** pour ~800 tok/appel) ; le multi-fournisseurs prouve aussi que la polarisation Nord/Sud vient du contexte et non d'un biais mono-modèle. |
+| **Exécution temporelle (C4/C5)** | 1. Uniquement asynchrone (temps réel pur)<br/>2. Uniquement synchrone (tour par tour bloquant)<br/>3. **Double mode sélectionnable** (`EXEC_MODE=async\|sync`) | **Double mode** avec mesure explicite de `sim_lag_sec` | `sync` garantit `sim_lag_sec = 0,00 s` (causalité parfaite) mais multiplie la durée réelle par **~9,5×** (`499,4 s` pour 3 barrières vs `52,3 s` en `async`, où `sim_lag_sec` varie de `1,56 s` à `6,60 s`). `async` sert à la démonstration interactive, `sync` aux comparaisons causales strictes. |
+| **Résilience & contrat (F4/A4)** | 1. Publication Kafka non typée / crash sur JSON invalide<br/>2. **Enveloppe v1.1 validée** + fallback modèles + **`fievre.dlq`** | **Validation stricte + DLQ `fievre.dlq`** | **65 événements défectueux** (erreurs API 429/503, JSON malformés, test schéma) isolés dans `fievre.dlq` avec **0 arrêt** du moteur. |
+
+---
+
+## 4. Système RAG à deux couches & audit de récupération (F1, F2, C6)
 
 ### Corpus maison de Corvale (18 documents datés)
-Rédigé intégralement pour le projet dans `data/corpus_corvale.json`, couvrant les 5 sources attendues :
+Rédigé intégralement pour le projet dans [`fievre-grise-docker/data/corpus_corvale.json`](../fievre-grise-docker/data/corpus_corvale.json), couvrant les 5 sources attendues :
 1. **Bulletins du dispensaire** (`COR-DISP-01` à `05`, publiés de J1 07:00 à J4 09:00)
 2. **Fiches d'hygiène** (`COR-HYG-01` à `03`)
 3. **Délibérations du conseil municipal** (`COR-CONS-01` à `03`, marché, aide commerçants, restrictions)
@@ -58,16 +86,16 @@ Rédigé intégralement pour le projet dans `data/corpus_corvale.json`, couvrant
 - Une pondération légère d'affinité par quartier/rôle modélise l'accès réaliste à l'information (les habitants du Sud tombent plus souvent sur les tracts du Quartier Bas et l'archive `COR-ARCH-01`, les soignantes sur `COR-DISP-*`).
 
 ### Audit F2 : exemples réels tracés dans SQLite
-- **Récupération pertinente** (`llm_sync_seed42`, J1 tick 80) : **Agent 11** (soignante, Quartier Nord, `gemini-flash-lite-latest`) retrouve `COR-DISP-01, EP-A11-003, EP-A11-007, COR-RUM-01` → adopte le camp **`sanitaire`** : *« Je reste cloîtrée au dispensaire pour me protéger et appliquer les consignes strictes sur les contacts. »*
-- **Récupération trompeuse** (`llm_sync_seed42`, J1 tick 80) : **Agent 12** (charismatique, Quartier Sud, `gemini-flash-lite-latest`) retrouve `COR-RUM-01, COR-ARCH-01, EP-A12-001, EP-A12-002` (archive ancienne du puits + tract) → bascule dans le camp **`rumeur`** : *« Je vais vérifier l'eau du puits au Quartier Bas car je ne crois pas aux mensonges du dispensaire sur les contacts. »*
+- **Récupération pertinente** (`llm_sync_seed42_llm_sync_20261211T110908Z`, J1 tick 80) : **Agent 11** (soignante, Quartier Nord, `gemini-flash-lite-latest`) retrouve `COR-DISP-01, EP-A11-003, EP-A11-007, COR-RUM-01` → adopte le camp **`sanitaire`** : *« Je reste cloîtrée au dispensaire pour me protéger et appliquer les consignes strictes sur les contacts. »*
+- **Récupération trompeuse** (`llm_sync_seed42_llm_sync_20261211T110908Z`, J1 tick 80) : **Agent 12** (charismatique, Quartier Sud, `gemini-flash-lite-latest`) retrouve `COR-RUM-01, COR-ARCH-01, EP-A12-001, EP-A12-002` (archive ancienne du puits + tract) → bascule dans le camp **`rumeur`** : *« Je vais vérifier l'eau du puits au Quartier Bas car je ne crois pas aux mensonges du dispensaire sur les contacts. »*
 
 ---
 
-## 4. Résultats expérimentaux & bilan de sobriété (E1–E5)
+## 5. Résultats expérimentaux & bilan de sobriété (E1–E5)
 
-> *Tableaux issus directement de `fievre-grise-docker/data/analyse/rapport_analyse.md` (10 274 événements Kafka ingérés dans `corvale_history.db`, 27 runs).*
+> *Tableaux générés automatiquement par `consumer_analyse.py` depuis `fievre-grise-docker/data/corvale_history.db` (**10 274 événements Kafka**, **27 runs**, **65 événements en DLQ** ; synthèse complète dans [`rapport_analyse.md`](../fievre-grise-docker/data/analyse/rapport_analyse.md)).*
 
-### 4.1 Comparaison multi-configurations (moyenne ± écart-type)
+### 5.1 Comparaison multi-configurations (moyenne ± écart-type)
 
 | Config | Runs | Pic infectés | Décès finaux | Confinement (%) | Étals ouverts (%) | Sanitaire Nord / Sud (%) | Tokens moyens | Lag sim (s) | Latence LLM (s) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -76,8 +104,11 @@ Rédigé intégralement pour le projet dans `data/corpus_corvale.json`, couvrant
 | `llm_async` | 10 | 2,00 ± 0,00 | 0,10 ± 0,32 | 27,8 ± 7,9 | 96,5 ± 10,9 | 30% / 0% | 10 036 ± 21 065 | 1,56 | 3,43 |
 | `llm_async_aid` | 1 | 2,00 ± 0,00 | 0,00 ± 0,00 | 27,2 ± 0,0 | 100,0 ± 0,0 | 29% / 0% | 2 629 ± 0 | 6,60 | 0,96 |
 | `llm_sync` | 1 | 2,00 ± 0,00 | 0,00 ± 0,00 | 27,9 ± 0,0 | 100,0 ± 0,0 | 29% / 0% | 21 956 ± 0 | 0,00 | 4,26 |
+| `all_reasoning`* | 1 | 2,00 ± 0,00 | 0,00 ± 0,00 | 23,7 ± 0,0 | 100,0 ± 0,0 | 29% / 0% | 0 ± 0 | 0,00 | 0,00 |
 
-### 4.2 Sobriété par modèle (E5)
+*\*Note méthodologique sur `all_reasoning` et la taille d'échantillon* : lors de la campagne `all_reasoning` (tous les adultes dirigés vers le grand modèle sur Groq), la saturation de quota/clé API a provoqué **15 erreurs isolées dans `fievre.dlq`** (`0` token consommé) sans faire planter la simulation (preuve de résilience A4/F4). Les configurations `llm_sync` et `llm_async_aid` portent sur 1 graine enregistrée avec snapshots (71 snapshots, 140 ticks) en raison des limites de débit Free Tier ; les scripts `run_experiments.py` et `consumer_analyse.py` permettent de relancer à l'identique sur 5 graines complètes dès disponibilité d'un quota API étendu.
+
+### 5.2 Sobriété par modèle (E5)
 
 | Cerveau | Modèle | Appels | Prompt tok | Complétion tok | Total tok | Moy tok/appel | Latence moy (s) |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -89,20 +120,26 @@ Rédigé intégralement pour le projet dans `data/corpus_corvale.json`, couvrant
 **Enseignements clés :**
 1. **Sobriété hybride** : les 4 enfants (25 % de la population) consomment **0 token** tout en reflétant les décisions familiales des parents LLM. Un modèle léger (`gemini-flash-lite-latest`, `1,52 s` de latence) répond **4,3× plus vite** qu'un modèle 26B (`6,59 s`) pour un volume comparable (~800 tokens/décision).
 2. **Compromis Sync vs Async (C5)** : le mode `sync` garantit une fraîcheur parfaite (`lag = 0,00 s`) et une lecture causale exacte, mais multiplie le temps d'exécution réel par **~9,5×** (`499,4 s` pour 3 barrières contre `52,3 s` en `async`) à cause des barrières d'attente et des limites de débit Free Tier.
-3. **Ce que la Baseline ne capture pas (E1)** : en `baseline`, les agents appliquent un seuil mécanique (ex. fermeture automatique dès `belief=2` et adhésion sanitaire à 77 % au Nord dès l'annonce officielle), alors que les agents LLM produisent de vrais **arbitrages situés** : défiance persistante au Sud alimentée par l'archive `COR-ARCH-01`, maintien d'ouverture des étals tant que le loyer menace, et contre-discours spontanés des figures charismatiques.
+3. **Ce que la Baseline ne capture pas (E1)** : en `baseline`, les agents appliquent un seuil mécanique (fermeture automatique dès `belief=2` et adhésion sanitaire à 77 % au Nord dès l'annonce officielle), alors que les agents LLM produisent de vrais **arbitrages situés** : défiance persistante au Sud alimentée par l'archive `COR-ARCH-01`, maintien d'ouverture des étals tant que le loyer menace, et contre-discours spontanés des figures charismatiques.
 
-### 4.3 Graphiques générés (`fievre-grise-docker/data/analyse/`)
-- `courbes_seird_comparaison.svg` — Courbes $I(t)$ Baseline vs Multi-LLM vs SIR théorique
-- `emergence_recits_polarisation.svg` — Consensus narratif, polarisation Nord/Sud et ouverture des étals
-- `sobriete_tokens_latence.svg` — Consommation moyenne en tokens par configuration
-- `audit_rag_sources.svg` — Distribution des 5 sources du corpus Corvale rappelées par le RAG
+### 5.3 Graphiques générés (`fievre-grise-docker/data/analyse/`)
 
-*(Note avant rendu final : après renouvellement de `GROQ_API_KEY` dans `.env`, relancer `run_experiments.py` sur 5 graines complètes pour `llm_async`, `llm_async_aid`, `llm_sync` et `all_reasoning`, puis `consumer_analyse.py`, et insérer ici les captures d'écran de Corvale 3D.)*
+- **Courbes $I(t)$ Baseline vs Multi-LLM vs SIR théorique** :
+  ![Courbes SEIRD comparaison](../fievre-grise-docker/data/analyse/courbes_seird_comparaison.svg)
+- **Consensus narratif, polarisation Nord/Sud et ouverture des étals** :
+  ![Émergence récits et polarisation](../fievre-grise-docker/data/analyse/emergence_recits_polarisation.svg)
+- **Consommation moyenne en tokens par configuration** :
+  ![Sobriété tokens et latence](../fievre-grise-docker/data/analyse/sobriete_tokens_latence.svg)
+- **Distribution des 5 sources du corpus Corvale rappelées par le RAG** :
+  ![Audit RAG sources](../fievre-grise-docker/data/analyse/audit_rag_sources.svg)
 
 ---
 
-## 5. Limites & passage à l'échelle (10× plus d'agents)
+## 6. Limites & passage à l'échelle (10× plus d'agents)
 
-- **Ce qui tient à 10× (160 agents)** : la boucle SEIRD Python (< 5 ms/tick), Kafka (débit natif > 10 000 msg/s), SQLite (insertion groupée), le RAG BM25 local (< 5 ms), et la scène Godot 3D (géométrie voxel légère).
-- **Ce qui casse à 10×** : les quotas API gratuits (RPM/TPM) sur les appels LLM individuels et le temps de barrière en mode `sync`.
-- **Remédiations architecturales** : passer la proportion d'agents à règles / archétypes à 70–80 % (en ne gardant les LLM que pour les leaders d'opinion, commerçants, soignants et foyers pivots), regrouper plusieurs décisions en *batch prompts*, ou héberger un petit modèle local quantifié (vLLM / Ollama GPU) avec routage multi-fournisseurs.
+- **Ce qui tient à 10× (160 agents)** : la boucle SEIRD Python (`O(N)` par lieu, `< 5 ms/tick`), Apache Kafka (partitionné par `agent_id`, débit natif > 10 000 msg/s), SQLite (insertion groupée), le RAG BM25 local (`< 5 ms`), et la scène Godot 3D (géométrie voxel légère à 60 FPS).
+- **Ce qui casse à 10×** : les quotas API gratuits (RPM/TPM) sur les appels LLM individuels (déjà observés sur `all_reasoning` et `gemini-3-flash-preview`) et le temps d'attente de la barrière en mode `sync` (dominé par l'agent le plus lent parmi 120 adultes).
+- **Remédiations architecturales** :
+  1. Porter la proportion d'agents à règles / archétypes à **70–80 %**, en réservant les LLM aux agents pivots (leaders d'opinion, commerçants, soignants, chefs de foyer) couplés aux agents à règles.
+  2. Regrouper plusieurs décisions en *batch prompts* structurés.
+  3. Servir un petit modèle quantifié en local (vLLM / Ollama sur GPU dédié) avec routage multi-fournisseurs et circuit-breaker.
