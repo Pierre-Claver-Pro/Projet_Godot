@@ -1,7 +1,7 @@
 # Fièvre Grise — Simulation Multi-Agents du Village de Corvale
 
 > **Binôme (5A IABD — Mondes Vivants)** : **KOFFI Pierre-Claver Olivier** & **MADZAMFOUNA Destiné**  
-> **Vidéo de démonstration (scénario complet dans Godot 3D)** : `[AJOUTER ICI LE LIEN YOUTUBE NON RÉPERTORIÉ / GOOGLE DRIVE / ONEDRIVE AVANT LE TAG rendu-final]`
+> **Vidéo de démonstration (scénario complet dans Godot 3D)** : ``
 
 Projet 5A IABD (*Mondes Vivants*) : simulation temps réel et reproductible d'une épidémie de fièvre grise dans le village fictif de **Corvale** (Quartier Nord proche du dispensaire vs Quartier Sud / Quartier Bas proche du puits), combinant **agents LLM multi-fournisseurs**, **agents à règles**, **RAG local filtré temporellement**, **Apache Kafka**, **persistance analytique SQLite** et **observateur 3D Godot**.
 
