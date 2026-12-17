@@ -18,6 +18,8 @@ var t := 0.0
 var tick := 0
 var msg_total := 0
 var rumor_text := "l'eau du puits du quartier bas est contaminée"
+var event_seq := 0
+var last_event: Dictionary = {}
 
 
 func _ready() -> void:
@@ -42,6 +44,8 @@ func _reset() -> void:
 	t = 0.0
 	tick = 0
 	msg_total = 0
+	event_seq = 0
+	last_event = {}
 	for i in range(24):
 		agents.append({
 			"id": i + 1, "name": "Agent %02d" % (i + 1), "role": ROLES[i % ROLES.size()],
@@ -146,18 +150,56 @@ func _step() -> void:
 
 
 func inject_rumor() -> void:
-	for k in range(2):
-		var a: Dictionary = agents[rng.randi() % agents.size()]
+	var fresh: Array = []
+	for a in agents:
+		if not bool(a.get("rumor", false)) and str(a.get("role", "")) != "soignante":
+			fresh.append(a)
+	var pool: Array = fresh if fresh.size() >= 2 else agents
+	var chosen: Array = []
+	var msgs: Array = []
+	for k in range(mini(2, pool.size())):
+		var idx := rng.randi() % pool.size()
+		var a: Dictionary = pool[idx]
+		if a in chosen:
+			continue
+		chosen.append(a)
 		a["rumor"] = true
 		a["belief"] = maxi(int(a["belief"]), 1)
 		_remember(a, "a entendu dire que %s" % rumor_text)
+		msgs.append({"from": a["id"], "to": a["id"], "text": "On dit que %s !" % rumor_text, "rumor": true})
+	event_seq += 1
+	var t_ids: Array = []
+	var t_names: Array = []
+	for a in chosen:
+		t_ids.append(a["id"])
+		t_names.append(a["name"])
+	last_event = {
+		"seq": event_seq, "type": "rumor_injected",
+		"day": int(t / DAY_SEC) + 1, "clock": "%02d:00" % (int(6.0 + (fmod(t, DAY_SEC) / DAY_SEC) * 24.0) % 24),
+		"text": rumor_text, "targets": t_ids, "target_names": t_names,
+	}
+	_emit(msgs)
 
 
 func official_message() -> void:
+	var msgs: Array = []
+	var convinced: Array = []
 	for a in agents:
 		_remember(a, "le dispensaire annonce : restez chez vous si vous êtes malade")
-		if rng.randf() < 0.4:
+		if rng.randf() < 0.55:
 			a["belief"] = mini(2, int(a["belief"]) + 1)
+			a["rumor"] = false
+			convinced.append(a["name"])
+		if str(a.get("role", "")) == "soignante":
+			msgs.append({"from": a["id"], "to": a["id"], "text": "Annonce officielle : restez chez vous si vous êtes malade !", "rumor": false})
+	event_seq += 1
+	last_event = {
+		"seq": event_seq, "type": "official_announced",
+		"day": int(t / DAY_SEC) + 1, "clock": "%02d:00" % (int(6.0 + (fmod(t, DAY_SEC) / DAY_SEC) * 24.0) % 24),
+		"text": "la fièvre passe par les contacts rapprochés, restez chez vous si vous êtes malade",
+		"targets": [], "target_names": convinced,
+	}
+	_emit(msgs)
 
 
 func _routine(a: Dictionary) -> String:
@@ -194,5 +236,6 @@ func _emit(msgs: Array) -> void:
 	state_received.emit({
 		"type": "state", "day": int(t / DAY_SEC) + 1, "phase": _phase(), "clock": "%02d:00" % hour,
 		"tick": tick, "messages_total": msg_total, "thinking": 0,
+		"last_event": last_event if not last_event.is_empty() else null,
 		"agents": out, "messages": msgs,
 	})

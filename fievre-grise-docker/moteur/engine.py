@@ -599,6 +599,8 @@ class Sim:
         self.inflight = {}
         self.rumor_text = DEFAULT_RUMOR
         self.official = ""
+        self.event_seq = 0
+        self.last_event: dict | None = None
         self.rag = RagMemory("", EMBED_MODEL, RAG_MODE, run_id=self.run_id) if (RAG_ON and not self.baseline) else None
 
         self.tokens_prompt = 0
@@ -1708,6 +1710,10 @@ class Sim:
         home = self.home_place(a)
         a["narrative"] = d["narrative"]
         a["belief"] = d["belief"]
+        if d["narrative"] == "rumeur":
+            a["rumor"] = True
+        elif d["narrative"] == "sanitaire":
+            a["rumor"] = False
 
         if a["role"] == "commerçant":
             a["shop_open"] = bool(d["open_shop"])
@@ -1743,15 +1749,43 @@ class Sim:
         if text:
             self.rumor_text = text.strip().rstrip(".")
         pool = [a for a in self.living() if a["role"] != "soignante"]
-        chosen = random.sample(pool, k=min(2, len(pool)))
+        fresh_adults = [a for a in pool if not a["rumor"] and not a.get("no_llm", False)]
+        fresh_any = [a for a in pool if not a["rumor"]]
+        if len(fresh_adults) >= 2:
+            chosen = random.sample(fresh_adults, k=2)
+        elif len(fresh_any) >= 2:
+            rest_fresh = [a for a in fresh_any if a not in fresh_adults]
+            chosen = fresh_adults + random.sample(rest_fresh, k=min(2 - len(fresh_adults), len(rest_fresh)))
+        elif fresh_any:
+            rest = [a for a in pool if a not in fresh_any]
+            chosen = fresh_any + random.sample(rest, k=min(2 - len(fresh_any), len(rest)))
+        else:
+            chosen = random.sample(pool, k=min(2, len(pool)))
         for a in chosen:
             a["rumor"] = True
             a["belief"] = max(a["belief"], 1)
             a["narrative"] = "rumeur"
             if not a.get("no_llm", False):
                 a["trigger"] = True
+                a["last_think"] = -999.0  # réaction LLM immédiate sans attendre THINK_MIN_SEC
             self.remember(a, f"a entendu dire que {self.rumor_text}", 0.9)
+            line = f"On dit que {self.rumor_text} !"
+            others = self.same_spot(a)
+            if others:
+                self.deliver(a, random.choice(others), line, False)
+            else:
+                self.out_msgs.append({"from": a["id"], "to": a["id"], "text": line, "rumor": True})
             print(f"[RUMEUR] injectée chez {a['name']} ({a['district']}) : {self.rumor_text}", flush=True)
+        self.event_seq += 1
+        self.last_event = {
+            "seq": self.event_seq,
+            "type": "rumor_injected",
+            "day": self.day,
+            "clock": self.clock(),
+            "text": self.rumor_text,
+            "targets": [a["id"] for a in chosen],
+            "target_names": [a["name"] for a in chosen],
+        }
         if self.exec_mode == "sync":
             self.sync_force = True
         EVENT_BUS.emit(
@@ -1766,13 +1800,37 @@ class Sim:
         self.official = (
             text or "la fièvre grise passe par les contacts rapprochés, pas par l'eau du puits ; isolez-vous si vous êtes fiévreux"
         ).strip()
+        convinced_names = []
         for a in self.living():
             self.remember(a, f"le dispensaire annonce : « {self.official} »", 0.9)
             if self.baseline and random.random() < a["trust_dispensary"]:
                 a["belief"] = min(2, a["belief"] + 1)
                 a["narrative"] = "sanitaire"
+                a["rumor"] = False
+                convinced_names.append(a["name"])
             elif not a.get("no_llm", False):
                 a["trigger"] = True
+                a["last_think"] = -999.0  # réaction LLM immédiate sans attendre THINK_MIN_SEC
+        soignantes = [a for a in self.living() if a["role"] == "soignante"]
+        for s_ag in soignantes:
+            s_ag["narrative"] = "sanitaire"
+            s_ag["rumor"] = False
+            announce_line = f"Annonce officielle : {self.official}"
+            others = self.same_spot(s_ag)
+            if others:
+                self.deliver(s_ag, random.choice(others), announce_line, False)
+            else:
+                self.out_msgs.append({"from": s_ag["id"], "to": s_ag["id"], "text": announce_line, "rumor": False})
+        self.event_seq += 1
+        self.last_event = {
+            "seq": self.event_seq,
+            "type": "official_announced",
+            "day": self.day,
+            "clock": self.clock(),
+            "text": self.official,
+            "targets": [a["id"] for a in soignantes],
+            "target_names": convinced_names if self.baseline else [a["name"] for a in soignantes],
+        }
         if self.exec_mode == "sync":
             self.sync_force = True
         EVENT_BUS.emit(
@@ -1791,11 +1849,24 @@ class Sim:
             if self.merchant_aid
             else "le conseil municipal supprime l'aide financière aux commerçants"
         )
+        merchants = []
         for a in self.living():
             if a["role"] == "commerçant":
+                merchants.append(a)
                 self.remember(a, msg, 1.0)
                 if not a.get("no_llm", False):
                     a["trigger"] = True
+                    a["last_think"] = -999.0
+        self.event_seq += 1
+        self.last_event = {
+            "seq": self.event_seq,
+            "type": "merchant_aid_changed",
+            "day": self.day,
+            "clock": self.clock(),
+            "text": msg,
+            "targets": [a["id"] for a in merchants],
+            "target_names": [a["name"] for a in merchants],
+        }
         if self.exec_mode == "sync":
             self.sync_force = True
         EVENT_BUS.emit(
@@ -1962,6 +2033,7 @@ class Sim:
                 "schema_violations": EVENT_BUS.stats["schema_violations"],
             },
             "households": self.households,
+            "last_event": self.last_event,
             "agents": out,
             "messages": msgs,
             "ref": {k: round(v, 3) for k, v in self.ref.items()},

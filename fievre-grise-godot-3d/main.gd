@@ -15,6 +15,10 @@ var curve_view
 var metrics_label: RichTextLabel
 var inspector: RichTextLabel
 var status_label: Label
+var event_banner: PanelContainer
+var event_banner_label: RichTextLabel
+var last_event_seq := 0
+var event_banner_timer := 0.0
 var source_btn: Button
 var mode_btn: Button
 var exec_btn: Button
@@ -60,10 +64,30 @@ func _ready() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
 
+	var left_col := VBoxContainer.new()
+	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(left_col)
+
+	event_banner = PanelContainer.new()
+	event_banner.visible = false
+	event_banner.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	event_banner.custom_minimum_size = Vector2(460, 0)
+	event_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	event_banner.add_theme_stylebox_override("panel", _panel_style())
+	left_col.add_child(event_banner)
+
+	event_banner_label = RichTextLabel.new()
+	event_banner_label.bbcode_enabled = true
+	event_banner_label.fit_content = true
+	event_banner_label.scroll_active = false
+	event_banner_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	event_banner.add_child(event_banner_label)
+
 	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(spacer)
+	left_col.add_child(spacer)
 
 	var side_panel := PanelContainer.new()
 	side_panel.custom_minimum_size = Vector2(390, 0)
@@ -153,6 +177,51 @@ func _ready() -> void:
 
 	_apply_source()
 	_refresh_inspector()
+
+
+func _process(delta: float) -> void:
+	if event_banner_timer > 0.0:
+		event_banner_timer -= delta / maxf(Engine.time_scale, 0.01)
+		if event_banner_timer <= 0.0 and event_banner != null:
+			event_banner.visible = false
+
+
+func _show_event_banner(ev: Dictionary) -> void:
+	if event_banner == null or event_banner_label == null:
+		return
+	var etype := str(ev.get("type", ""))
+	var day_n := int(ev.get("day", state.get("day", 1)))
+	var clk := str(ev.get("clock", state.get("clock", "")))
+	var txt := _esc(str(ev.get("text", "")))
+	var names: Array = ev.get("target_names", [])
+	var names_str := ", ".join(PackedStringArray(names)) if names.size() > 0 else ""
+
+	var sb := _panel_style()
+	sb.set_border_width_all(2)
+	var header := ""
+	var sub := ""
+	if etype == "rumor_injected":
+		sb.border_color = Color("b57bff")
+		header = "[color=#b57bff][b]RUMEUR INJECTÉE EN DIRECT[/b][/color]  [color=#a0aec0](J%d %s)[/color]" % [day_n, _esc(clk)]
+		sub = "\n[color=#e2d9ff]Cibles :[/color] %s — « %s »" % [_esc(names_str), txt]
+	elif etype == "official_announced":
+		sb.border_color = Color("46c28a")
+		header = "[color=#46c28a][b]MESSAGE OFFICIEL DU DISPENSAIRE[/b][/color]  [color=#a0aec0](J%d %s)[/color]" % [day_n, _esc(clk)]
+		if baseline_mode and names.size() > 0:
+			sub = "\n« %s »\n[color=#9fd3ff]Convaincus (sanitaire) :[/color] %s" % [txt, _esc(names_str)]
+		else:
+			sub = "\n« %s »\n[color=#9fd3ff]Diffusé à tous les habitants → réévaluation LLM en cours…[/color]" % txt
+	elif etype == "merchant_aid_changed":
+		sb.border_color = Color("f2c14e")
+		header = "[color=#f2c14e][b]CONSEIL MUNICIPAL — AIDE COMMERÇANTS[/b][/color]  [color=#a0aec0](J%d %s)[/color]" % [day_n, _esc(clk)]
+		sub = "\n« %s »" % txt
+	else:
+		return
+
+	event_banner.add_theme_stylebox_override("panel", sb)
+	event_banner_label.text = header + sub
+	event_banner.visible = true
+	event_banner_timer = 7.5
 
 
 func _panel_style() -> StyleBoxFlat:
@@ -322,6 +391,15 @@ func _on_state(s: Dictionary) -> void:
 		_sync_button_states()
 	if int(s.get("tick", 0)) == 0:
 		history.clear()
+		last_event_seq = 0
+		if event_banner != null:
+			event_banner.visible = false
+	var ev = s.get("last_event")
+	if typeof(ev) == TYPE_DICTIONARY and not (ev as Dictionary).is_empty():
+		var seq := int((ev as Dictionary).get("seq", 0))
+		if seq > 0 and seq != last_event_seq:
+			last_event_seq = seq
+			_show_event_banner(ev as Dictionary)
 	var c := {"S": 0, "E": 0, "I": 0, "R": 0, "D": 0, "home": 0, "refI": -1.0}
 	var ref = s.get("ref", {})
 	if typeof(ref) == TYPE_DICTIONARY and ref.has("I"):

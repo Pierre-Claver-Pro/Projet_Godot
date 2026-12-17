@@ -55,6 +55,8 @@ var sel_label: Label3D
 var arcs: MeshInstance3D
 var arc_mesh := ImmediateMesh.new()
 var active_msgs: Array = []
+var event_pulses: Array = []
+var last_event_seq := 0
 var sun_rot := Vector3(-30, 60, 0)
 var sun_energy := 1.0
 var sun_color := Color(1, 0.9, 0.75)
@@ -1076,6 +1078,8 @@ func _apply_health(e: Dictionary, d: Dictionary) -> void:
 func set_state(s: Dictionary) -> void:
 	var seen := {}
 	var restart: bool = int(s.get("tick", 0)) == 0
+	if restart:
+		last_event_seq = 0
 	var hh_list = s.get("households", [])
 	if typeof(hh_list) == TYPE_ARRAY and not (hh_list as Array).is_empty():
 		_sync_households(hh_list as Array)
@@ -1123,6 +1127,13 @@ func set_state(s: Dictionary) -> void:
 			shown += 1
 	if active_msgs.size() > 40:
 		active_msgs = active_msgs.slice(active_msgs.size() - 40)
+
+	var ev = s.get("last_event")
+	if typeof(ev) == TYPE_DICTIONARY and not (ev as Dictionary).is_empty():
+		var seq := int((ev as Dictionary).get("seq", 0))
+		if seq > 0 and seq != last_event_seq:
+			last_event_seq = seq
+			_trigger_event_visuals(ev as Dictionary)
 
 	_set_phase(str(s.get("phase", "matin")))
 
@@ -1226,6 +1237,7 @@ func _process(delta: float) -> void:
 	_update_buildings(delta)
 	_update_selection()
 	_update_arcs(delta)
+	_update_event_pulses(real_delta)
 
 
 ## Toits et murs : effacés quand quelqu'un est à l'intérieur, réaffichés quand c'est vide.
@@ -1409,7 +1421,7 @@ func _update_arcs(delta: float) -> void:
 		if float(m["age"]) > 4.0:
 			continue
 		keep.append(m)
-		if not agents.has(m["from"]) or not agents.has(m["to"]):
+		if not agents.has(m["from"]) or not agents.has(m["to"]) or int(m["from"]) == int(m["to"]):
 			continue
 		var a: Vector3 = (agents[m["from"]]["node"] as Node3D).position + Vector3(0, 2.0, 0)
 		var b: Vector3 = (agents[m["to"]]["node"] as Node3D).position + Vector3(0, 2.0, 0)
@@ -1431,6 +1443,66 @@ func _update_arcs(delta: float) -> void:
 	if started:
 		arc_mesh.surface_end()
 	active_msgs = keep
+
+
+func _trigger_event_visuals(ev: Dictionary) -> void:
+	var etype := str(ev.get("type", ""))
+	if etype == "rumor_injected":
+		var targets: Array = ev.get("targets", [])
+		for tid in targets:
+			var aid := int(tid)
+			if agents.has(aid):
+				var pos: Vector3 = (agents[aid]["node"] as Node3D).position
+				_spawn_event_wave(Vector3(pos.x, 0.14, pos.z), RUMOR_COLOR, 9.0, 2.4)
+	elif etype == "official_announced":
+		var dpos: Vector3 = PLACE_POS.get("dispensaire", Vector3(6, 0, -24))
+		_spawn_event_wave(Vector3(dpos.x, 0.16, dpos.z), Color("46c28a"), 48.0, 3.2)
+		_spawn_event_wave(Vector3(dpos.x, 0.18, dpos.z), Color("9fd3ff"), 28.0, 2.2)
+	elif etype == "merchant_aid_changed":
+		var mpos: Vector3 = PLACE_POS.get("marche", Vector3(6, 0, 0))
+		_spawn_event_wave(Vector3(mpos.x, 0.16, mpos.z), Color("f2c14e"), 18.0, 2.5)
+
+
+func _spawn_event_wave(pos: Vector3, col: Color, max_radius: float, duration: float = 2.6) -> void:
+	var mesh_inst := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.86
+	tm.outer_radius = 1.0
+	mesh_inst.mesh = tm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(col.r, col.g, col.b, 0.9)
+	mesh_inst.material_override = mat
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh_inst.position = pos
+	add_child(mesh_inst)
+	event_pulses.append({
+		"node": mesh_inst,
+		"mat": mat,
+		"age": 0.0,
+		"dur": duration,
+		"max_r": max_radius,
+	})
+
+
+func _update_event_pulses(delta: float) -> void:
+	var keep: Array = []
+	for p in event_pulses:
+		p["age"] = float(p["age"]) + delta
+		var dur: float = maxf(float(p["dur"]), 0.1)
+		var frac: float = float(p["age"]) / dur
+		var n: MeshInstance3D = p["node"]
+		if frac >= 1.0 or not is_instance_valid(n):
+			if is_instance_valid(n):
+				n.queue_free()
+			continue
+		var r: float = lerpf(0.8, float(p["max_r"]), 1.0 - pow(1.0 - frac, 2.0))
+		n.scale = Vector3(r, 1.0, r)
+		var mat: StandardMaterial3D = p["mat"]
+		mat.albedo_color.a = clampf(1.0 - frac, 0.0, 1.0) * 0.85
+		keep.append(p)
+	event_pulses = keep
 
 
 # ---------------------------------------------------------------- caméra
